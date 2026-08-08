@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Track job opportunities, applications, CV submissions, interviews, follow-ups, and offers in one place with Excel integration.">
+    <title>Job Hunting Tracker - Personal Career CRM</title>
+    <link rel="stylesheet" href="style.css?v=4.0">
+    <!-- SheetJS / XLSX Library for Excel Import & Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Tesseract.js Library for Client-Side Screenshot OCR Auto-Fill -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Top Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <h1>
+                    <span class="logo-icon">💼</span>
+                    Job Hunting Tracker
+                </h1>
+                <p class="header-subtitle">Track job opportunities, applications, CV submissions, interviews and
+                    follow-ups in one place.</p>
+            </div>
+            <div class="header-actions">
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls" style="display: none;"
+                    onchange="handleExcelImport(event)">
+                <button class="btn btn-ai" onclick="openAiSettingsModal()"
+                    title="Configure AI API keys for Gemini, Groq, OpenAI, Claude, OpenRouter, DeepSeek">
+                    <span>⚙️</span> AI Settings
+                </button>
+                <button class="btn btn-secondary" onclick="openScreenshotAutoFill()"
+                    title="Upload or paste screenshot to auto-fill job form">
+                    <span>📷</span> Auto-Fill Screenshot
+                </button>
+                <button class="btn btn-secondary" onclick="triggerImportExcel()"
+                    title="Import applications from Excel file">
+                    <span>📥</span> Import Excel
+                </button>
+                <button class="btn btn-success" onclick="exportExcel()" title="Export current data to Excel file">
+                    <span>📊</span> Save to Excel
+                </button>
+                <button class="btn btn-danger-outline" onclick="clearAllData()"
+                    title="Clear all local data and reset dashboard counters to zero">
+                    <span>🗑️</span> Clear Data
+                </button>
+                <button class="btn btn-primary" onclick="openAddJobModal()" title="Add a new job application">
+                    <span>➕</span> Add New Job
+                </button>
+            </div>
+        </header>
+
+        <!-- Summary Dashboard Cards -->
+        <section class="dashboard-grid" id="summaryDashboard">
+            <div class="summary-card total">
+                <span class="card-title">Total Jobs</span>
+                <span class="card-value" id="cardTotalJobs">0</span>
+                <span class="card-meta">All tracked positions</span>
+            </div>
+            <div class="summary-card planning">
+                <span class="card-title">Planning to Apply</span>
+                <span class="card-value" id="cardPlanning">0</span>
+                <span class="card-meta">Saved & pipeline</span>
+            </div>
+            <div class="summary-card applied">
+                <span class="card-title">Applied</span>
+                <span class="card-value" id="cardApplied">0</span>
+                <span class="card-meta">Submitted applications</span>
+            </div>
+            <div class="summary-card interviews">
+                <span class="card-title">Interviews</span>
+                <span class="card-value" id="cardInterviews">0</span>
+                <span class="card-meta">Scheduled & ongoing</span>
+            </div>
+            <div class="summary-card offers">
+                <span class="card-title">Offers</span>
+                <span class="card-value" id="cardOffers">0</span>
+                <span class="card-meta">Job offers received</span>
+            </div>
+            <div class="summary-card rejected">
+                <span class="card-title">Rejected</span>
+                <span class="card-value" id="cardRejected">0</span>
+                <span class="card-meta">Closed or unaccepted</span>
+            </div>
+        </section>
+
+        <!-- Collapsible Analytics & Insights Section -->
+        <section class="analytics-section">
+            <div class="analytics-header" onclick="toggleAnalyticsDrawer()">
+                <h3 class="analytics-title">
+                    <span>📈</span> Dashboard Analytics & Performance Insights
+                </h3>
+                <span id="analyticsToggleIcon">▼</span>
+            </div>
+            <div class="analytics-content hidden" id="analyticsContent">
+                <!-- Rates & Time Metrics -->
+                <div class="rate-metrics">
+                    <div class="rate-item">
+                        <div class="rate-val" id="valResponseRate">0%</div>
+                        <div class="rate-lbl">Response Rate</div>
+                    </div>
+                    <div class="rate-item">
+                        <div class="rate-val" id="valInterviewRate">0%</div>
+                        <div class="rate-lbl">Interview Rate</div>
+                    </div>
+                    <div class="rate-item">
+                        <div class="rate-val" id="valOfferRate">0%</div>
+                        <div class="rate-lbl">Offer Rate</div>
+                    </div>
+                </div>
+
+                <div class="analytics-grid">
+                    <!-- Activity Stats -->
+                    <div class="analytics-box">
+                        <div class="analytics-box-title">
+                            <span>📅 Application Activity</span>
+                        </div>
+                        <div class="stat-list">
+                            <div class="stat-row">
+                                <span>Applications This Week</span>
+                                <strong id="statAppWeek">0</strong>
+                            </div>
+                            <div class="stat-row">
+                                <span>Applications This Month</span>
+                                <strong id="statAppMonth">0</strong>
+                            </div>
+                            <div class="stat-row">
+                                <span>Total CVs Sent</span>
+                                <strong id="statCvsSent">0</strong>
+                            </div>
+                            <div class="stat-row">
+                                <span>No Response / Pending</span>
+                                <strong id="statNoResponse">0</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Platform Breakdown -->
+                    <div class="analytics-box">
+                        <div class="analytics-box-title">
+                            <span>🌐 Source / Platform Breakdown</span>
+                        </div>
+                        <div class="stat-list" id="platformStatsList">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+
+                    <!-- Method Breakdown -->
+                    <div class="analytics-box">
+                        <div class="analytics-box-title">
+                            <span>📩 Application Method Breakdown</span>
+                        </div>
+                        <div class="stat-list" id="methodStatsList">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search, Filter & Sort Controls -->
+        <section class="controls-panel">
+            <div class="search-and-buttons">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput"
+                        placeholder="Search company, job title, platform, recruiter, notes..."
+                        oninput="handleSearchInput()">
+                </div>
+            </div>
+
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label for="filterStatus">Status</label>
+                    <select id="filterStatus" onchange="applyFiltersAndRender()">
+                        <option value="">All Statuses</option>
+                        <option value="Saved">Saved</option>
+                        <option value="Planning to Apply">Planning to Apply</option>
+                        <option value="Preparing CV">Preparing CV</option>
+                        <option value="Ready to Apply">Ready to Apply</option>
+                        <option value="Applied">Applied</option>
+                        <option value="Application Viewed">Application Viewed</option>
+                        <option value="Assessment">Assessment</option>
+                        <option value="Technical Test">Technical Test</option>
+                        <option value="HR Interview">HR Interview</option>
+                        <option value="Technical Interview">Technical Interview</option>
+                        <option value="Second Interview">Second Interview</option>
+                        <option value="Final Interview">Final Interview</option>
+                        <option value="Reference Check">Reference Check</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Withdrawn">Withdrawn</option>
+                        <option value="No Response">No Response</option>
+                        <option value="Position Closed">Position Closed</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filterPlatform">Platform</label>
+                    <select id="filterPlatform" onchange="applyFiltersAndRender()">
+                        <option value="">All Platforms</option>
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="Indeed">Indeed</option>
+                        <option value="Glassdoor">Glassdoor</option>
+                        <option value="TopJobs">TopJobs</option>
+                        <option value="XpressJobs">XpressJobs</option>
+                        <option value="Company Website">Company Website</option>
+                        <option value="Facebook">Facebook</option>
+                        <option value="WhatsApp">WhatsApp</option>
+                        <option value="Telegram">Telegram</option>
+                        <option value="Recruiter">Recruiter</option>
+                        <option value="Friend / Referral">Friend / Referral</option>
+                        <option value="University / Career Fair">University / Career Fair</option>
+                        <option value="Email">Email</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filterMethod">Application Method</label>
+                    <select id="filterMethod" onchange="applyFiltersAndRender()">
+                        <option value="">All Methods</option>
+                        <option value="LinkedIn Easy Apply">LinkedIn Easy Apply</option>
+                        <option value="LinkedIn External Link">LinkedIn External Link</option>
+                        <option value="Company Career Website">Company Career Website</option>
+                        <option value="Online Application Form">Online Application Form</option>
+                        <option value="Email">Email</option>
+                        <option value="Sent CV Directly">Sent CV Directly</option>
+                        <option value="Recruiter">Recruiter</option>
+                        <option value="WhatsApp">WhatsApp</option>
+                        <option value="Referral">Referral</option>
+                        <option value="Walk-in">Walk-in</option>
+                        <option value="Not Applied Yet">Not Applied Yet</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filterPriority">Priority</label>
+                    <select id="filterPriority" onchange="applyFiltersAndRender()">
+                        <option value="">All Priorities</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="sortBy">Sort By</label>
+                    <select id="sortBy" onchange="applyFiltersAndRender()">
+                        <option value="newest">Newest Application</option>
+                        <option value="oldest">Oldest Application</option>
+                        <option value="company-asc">Company (A-Z)</option>
+                        <option value="company-desc">Company (Z-A)</option>
+                        <option value="followup">Follow-up Date</option>
+                        <option value="interview">Interview Date</option>
+                        <option value="priority">Priority</option>
+                        <option value="updated">Recently Updated</option>
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button class="btn btn-outline btn-sm" onclick="resetFilters()">Reset Filters</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Applications Table Section -->
+        <main class="table-container">
+            <div class="table-wrapper">
+                <table class="jobs-table">
+                    <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Job Title</th>
+                            <th>Platform</th>
+                            <th>Method</th>
+                            <th>CV</th>
+                            <th>Applied Date</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Follow-up</th>
+                            <th>Job Link</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobsTableBody">
+                        <!-- Dynamically populated rows -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyStateContainer" class="empty-state hidden">
+                <div class="empty-state-icon">📋</div>
+                <h3>No Applications Found</h3>
+                <p id="emptyStateText">No job applications match your search and filter criteria.</p>
+                <div style="margin-top: 1rem; display: flex; justify-content: center; gap: 0.5rem;">
+                    <button class="btn btn-primary" onclick="openAddJobModal()">Add New Job</button>
+                    <button class="btn btn-secondary" onclick="loadSampleData(true)">Load Sample Data</button>
+                </div>
+            </div>
+        </main>
+
+    </div> <!-- End .app-container -->
+
+    <!-- Add / Edit Job Form Modal Drawer -->
+    <div class="modal-overlay" id="jobFormModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="formModalTitle">Job Application Details</h3>
+                <button class="modal-close-btn" onclick="closeModal('jobFormModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- AI / Screenshot Auto-Fill Card with Tabs -->
+                <div class="ai-autofill-card">
+                    <div class="autofill-tabs">
+                        <button type="button" class="tab-btn active" id="tabBtnScreenshot"
+                            onclick="switchAutofillTab('screenshot')">📸 Screenshot / Paste (Ctrl+V)</button>
+                        <button type="button" class="tab-btn" id="tabBtnPrompt" onclick="switchAutofillTab('prompt')">📝
+                            Paste Raw Job Text / Prompt</button>
+                    </div>
+
+                    <!-- Tab 1: Screenshot Upload & Drop Zone -->
+                    <div class="tab-content" id="tabContentScreenshot">
+                        <div class="ocr-upload-card" id="ocrDropZone">
+                            <input type="file" id="screenshotFileInput" accept="image/*" style="display: none;"
+                                onchange="handleScreenshotFileSelect(event)">
+                            <div class="ocr-drop-content">
+                                <span class="ocr-icon">📸</span>
+                                <div class="ocr-text">
+                                    <strong>Drop Job Screenshot or Press Ctrl+V to Paste</strong>
+                                    <span>Upload LinkedIn, TopJobs, or email screenshot to auto-extract details</span>
+                                </div>
+                                <button type="button" class="btn btn-outline btn-sm"
+                                    onclick="triggerScreenshotFileInput()">Browse Image</button>
+                            </div>
+                            <div class="ocr-progress-bar-container hidden" id="ocrProgressContainer">
+                                <div class="ocr-progress-label" id="ocrProgressLabel">Processing image... 0%</div>
+                                <div class="ocr-progress-bar">
+                                    <div class="ocr-progress-fill" id="ocrProgressFill" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Raw Text / Prompt Paste -->
+                    <div class="tab-content" id="tabContentPrompt" style="display: none;">
+                        <div class="prompt-input-box">
+                            <label for="rawJobPromptInput"
+                                style="font-size: 0.8rem; font-weight: 700; color: #0369a1; margin-bottom: 0.35rem; display: block;">Paste
+                                Job Description, Email, or Free-Text Prompt:</label>
+                            <textarea id="rawJobPromptInput" rows="3"
+                                placeholder="e.g. WSO2 is looking for an Associate Software Engineer in Colombo (Hybrid). Salary LKR 180,000 - 220,000. Recruiter: John Perera (john@wso2.com)..."></textarea>
+                            <div
+                                style="display: flex; justify-content: space-between; margin-top: 0.5rem; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                                <span style="font-size: 0.75rem; color: #0369a1; font-weight: 600;"
+                                    id="promptAiStatusText">✨ AI Auto-Extraction Ready</span>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="extractFromPromptText()">✨
+                                    Extract Details & Fill Form</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="jobForm" onsubmit="handleFormSubmit(event)">
+                    <input type="hidden" id="fieldId">
+
+                    <!-- Section 1: Company & Position -->
+                    <div class="form-section">
+                        <div class="form-section-title">1. Company & Position</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldCompany">Company Name <span class="required">*</span></label>
+                                <input type="text" id="fieldCompany" required placeholder="e.g. WSO2">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldJobTitle">Job Title <span class="required">*</span></label>
+                                <input type="text" id="fieldJobTitle" required
+                                    placeholder="e.g. Associate Software Engineer">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldLocation">Location</label>
+                                <input type="text" id="fieldLocation" placeholder="e.g. Colombo / Remote / Hybrid">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldWorkType">Work Type</label>
+                                <select id="fieldWorkType">
+                                    <option value="Hybrid">Hybrid</option>
+                                    <option value="Remote">Remote</option>
+                                    <option value="On-site">On-site</option>
+                                    <option value="Unknown">Unknown</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldEmploymentType">Employment Type</label>
+                                <select id="fieldEmploymentType">
+                                    <option value="Full-time">Full-time</option>
+                                    <option value="Part-time">Part-time</option>
+                                    <option value="Internship">Internship</option>
+                                    <option value="Contract">Contract</option>
+                                    <option value="Freelance">Freelance</option>
+                                    <option value="Graduate Program">Graduate Program</option>
+                                    <option value="Temporary">Temporary</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Vacancy & Application Method -->
+                    <div class="form-section">
+                        <div class="form-section-title">2. Vacancy & Application Method</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldPlatform">Where did you find this job? (Platform)</label>
+                                <select id="fieldPlatform">
+                                    <option value="LinkedIn">LinkedIn</option>
+                                    <option value="Indeed">Indeed</option>
+                                    <option value="Glassdoor">Glassdoor</option>
+                                    <option value="TopJobs">TopJobs</option>
+                                    <option value="XpressJobs">XpressJobs</option>
+                                    <option value="Company Website">Company Website</option>
+                                    <option value="Facebook">Facebook</option>
+                                    <option value="WhatsApp">WhatsApp</option>
+                                    <option value="Telegram">Telegram</option>
+                                    <option value="Recruiter">Recruiter</option>
+                                    <option value="Friend / Referral">Friend / Referral</option>
+                                    <option value="University / Career Fair">University / Career Fair</option>
+                                    <option value="Email">Email</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldJobUrl">Job Posting URL</label>
+                                <input type="url" id="fieldJobUrl" placeholder="https://www.linkedin.com/jobs/view/...">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldAppMethod">How did you apply? (Method)</label>
+                                <select id="fieldAppMethod" onchange="toggleConditionalFormFields()">
+                                    <option value="Company Career Website">Company Career Website</option>
+                                    <option value="LinkedIn Easy Apply">LinkedIn Easy Apply</option>
+                                    <option value="LinkedIn External Link">LinkedIn External Link</option>
+                                    <option value="Online Application Form">Online Application Form</option>
+                                    <option value="Email">Email</option>
+                                    <option value="Sent CV Directly">Sent CV Directly</option>
+                                    <option value="Recruiter">Recruiter</option>
+                                    <option value="WhatsApp">WhatsApp</option>
+                                    <option value="Referral">Referral</option>
+                                    <option value="Walk-in">Walk-in</option>
+                                    <option value="Not Applied Yet">Not Applied Yet</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldAppUrl">Application Link (Optional link submitted)</label>
+                                <input type="url" id="fieldAppUrl"
+                                    placeholder="https://careers.company.com/jobs/.../apply">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: CV & Cover Letter -->
+                    <div class="form-section">
+                        <div class="form-section-title">3. CV & Cover Letter Details</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldCvSent">CV Sent?</label>
+                                <select id="fieldCvSent">
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="Not Required">Not Required</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldCvVersion">CV Version / File Name</label>
+                                <input type="text" id="fieldCvVersion" placeholder="e.g. Software Engineer CV v3.pdf">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldCvSentMethod">How was CV sent?</label>
+                                <select id="fieldCvSentMethod">
+                                    <option value="Uploaded on Website">Uploaded on Website</option>
+                                    <option value="LinkedIn">LinkedIn</option>
+                                    <option value="Email Attachment">Email Attachment</option>
+                                    <option value="Recruiter">Recruiter</option>
+                                    <option value="WhatsApp">WhatsApp</option>
+                                    <option value="Google Drive Link">Google Drive Link</option>
+                                    <option value="Other">Other</option>
+                                    <option value="Not Sent">Not Sent</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldCoverLetterSent">Cover Letter Sent?</label>
+                                <select id="fieldCoverLetterSent">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="Not Required">Not Required</option>
+                                </select>
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="fieldCoverLetterNotes">Cover Letter Notes</label>
+                                <input type="text" id="fieldCoverLetterNotes"
+                                    placeholder="e.g. Tailored frontend highlights for React & REST APIs.">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Email Application Tracking (Conditional) -->
+                    <div class="form-section" id="emailTrackingSection">
+                        <div class="form-section-title">4. Email Application Tracking</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldEmailSentTo">Email Sent To</label>
+                                <input type="email" id="fieldEmailSentTo" placeholder="careers@company.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldEmailSubject">Email Subject</label>
+                                <input type="text" id="fieldEmailSubject"
+                                    placeholder="Application for Associate Software Engineer">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldEmailSentDate">Email Sent Date</label>
+                                <input type="date" id="fieldEmailSentDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldEmailStatus">Email Status</label>
+                                <select id="fieldEmailStatus">
+                                    <option value="Not Sent">Not Sent</option>
+                                    <option value="Sent">Sent</option>
+                                    <option value="Reply Received">Reply Received</option>
+                                    <option value="Follow-up Sent">Follow-up Sent</option>
+                                    <option value="No Reply">No Reply</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 5: Recruiter & Referral Details -->
+                    <div class="form-section">
+                        <div class="form-section-title">5. Recruiter & Contact Information</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldContactPerson">Contact Person Name</label>
+                                <input type="text" id="fieldContactPerson" placeholder="e.g. John Perera">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldContactPosition">Contact Position</label>
+                                <input type="text" id="fieldContactPosition" placeholder="e.g. Technical Recruiter">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldContactEmail">Contact Email</label>
+                                <input type="email" id="fieldContactEmail" placeholder="john@company.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldContactPhone">Contact Phone</label>
+                                <input type="text" id="fieldContactPhone" placeholder="+94 77 123 4567">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldContactLinkedin">Contact LinkedIn Profile</label>
+                                <input type="url" id="fieldContactLinkedin" placeholder="https://linkedin.com/in/...">
+                            </div>
+                        </div>
+
+                        <!-- Referral fields -->
+                        <div class="form-row" style="margin-top: 0.5rem;">
+                            <div class="form-group">
+                                <label for="fieldReferral">Referral?</label>
+                                <select id="fieldReferral" onchange="toggleConditionalFormFields()">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="groupReferredBy">
+                                <label for="fieldReferredBy">Referred By</label>
+                                <input type="text" id="fieldReferredBy" placeholder="e.g. Senior Dev Friend">
+                            </div>
+                        </div>
+                        <div class="form-row" id="groupReferralNotes">
+                            <div class="form-group full-width">
+                                <label for="fieldReferralNotes">Referral Notes</label>
+                                <input type="text" id="fieldReferralNotes"
+                                    placeholder="e.g. Referred directly to engineering lead.">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 6: Application Status & Priority -->
+                    <div class="form-section">
+                        <div class="form-section-title">6. Application Status & Timeline</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldAppliedDate">Application Date</label>
+                                <input type="date" id="fieldAppliedDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldStatus">Application Status</label>
+                                <select id="fieldStatus">
+                                    <option value="Saved">Saved</option>
+                                    <option value="Planning to Apply" selected>Planning to Apply</option>
+                                    <option value="Preparing CV">Preparing CV</option>
+                                    <option value="Ready to Apply">Ready to Apply</option>
+                                    <option value="Applied">Applied</option>
+                                    <option value="Application Viewed">Application Viewed</option>
+                                    <option value="Assessment">Assessment</option>
+                                    <option value="Technical Test">Technical Test</option>
+                                    <option value="HR Interview">HR Interview</option>
+                                    <option value="Technical Interview">Technical Interview</option>
+                                    <option value="Second Interview">Second Interview</option>
+                                    <option value="Final Interview">Final Interview</option>
+                                    <option value="Reference Check">Reference Check</option>
+                                    <option value="Offer">Offer</option>
+                                    <option value="Rejected">Rejected</option>
+                                    <option value="Withdrawn">Withdrawn</option>
+                                    <option value="No Response">No Response</option>
+                                    <option value="Position Closed">Position Closed</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldPriority">Priority Interest</label>
+                                <select id="fieldPriority">
+                                    <option value="High">High</option>
+                                    <option value="Medium" selected>Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldSalary">Salary / Salary Range</label>
+                                <input type="text" id="fieldSalary" placeholder="e.g. LKR 150,000 - 200,000">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldExpectedSalary">Expected Salary</label>
+                                <input type="text" id="fieldExpectedSalary" placeholder="e.g. LKR 180,000">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 7: Follow-Up Tracking -->
+                    <div class="form-section">
+                        <div class="form-section-title">7. Follow-Up Tracking</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldFollowUpDate">Follow-up Date</label>
+                                <input type="date" id="fieldFollowUpDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldFollowUpStatus">Follow-up Status</label>
+                                <select id="fieldFollowUpStatus">
+                                    <option value="Not Required">Not Required</option>
+                                    <option value="Need to Follow Up">Need to Follow Up</option>
+                                    <option value="Follow-up Sent">Follow-up Sent</option>
+                                    <option value="Reply Received">Reply Received</option>
+                                    <option value="No Reply">No Reply</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldFollowUpMethod">Follow-up Method</label>
+                                <select id="fieldFollowUpMethod">
+                                    <option value="Email">Email</option>
+                                    <option value="LinkedIn">LinkedIn</option>
+                                    <option value="Phone">Phone</option>
+                                    <option value="WhatsApp">WhatsApp</option>
+                                    <option value="Recruiter">Recruiter</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 8: Interview Information -->
+                    <div class="form-section">
+                        <div class="form-section-title">8. Interview Details</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldInterviewDate">Interview Date & Time</label>
+                                <input type="datetime-local" id="fieldInterviewDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldInterviewType">Interview Type</label>
+                                <select id="fieldInterviewType">
+                                    <option value="HR Interview">HR Interview</option>
+                                    <option value="Technical Interview">Technical Interview</option>
+                                    <option value="Coding Interview">Coding Interview</option>
+                                    <option value="Manager Interview">Manager Interview</option>
+                                    <option value="Panel Interview">Panel Interview</option>
+                                    <option value="Final Interview">Final Interview</option>
+                                    <option value="Phone Interview">Phone Interview</option>
+                                    <option value="Video Interview">Video Interview</option>
+                                    <option value="In-person Interview">In-person Interview</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldInterviewPlatform">Platform / Location</label>
+                                <input type="text" id="fieldInterviewPlatform"
+                                    placeholder="e.g. Google Meet / Zoom / Office">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="fieldInterviewNotes">Interview Preparation / Notes</label>
+                                <textarea id="fieldInterviewNotes" rows="2"
+                                    placeholder="e.g. Asked about JS event loop, system design, REST APIs."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 9: Assessment / Technical Test -->
+                    <div class="form-section">
+                        <div class="form-section-title">9. Assessment & Technical Test</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldAssessmentRequired">Assessment Required?</label>
+                                <select id="fieldAssessmentRequired">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldAssessmentType">Assessment Type</label>
+                                <input type="text" id="fieldAssessmentType"
+                                    placeholder="e.g. HackerRank / Coding Challenge">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fieldAssessmentDeadline">Assessment Deadline</label>
+                                <input type="date" id="fieldAssessmentDeadline">
+                            </div>
+                            <div class="form-group">
+                                <label for="fieldAssessmentStatus">Assessment Status</label>
+                                <select id="fieldAssessmentStatus">
+                                    <option value="Not Started">Not Started</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Submitted">Submitted</option>
+                                    <option value="Passed">Passed</option>
+                                    <option value="Failed">Failed</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 10: Additional Notes -->
+                    <div class="form-section">
+                        <div class="form-section-title">10. Additional Notes</div>
+                        <div class="form-group full-width">
+                            <label for="fieldNotes">Full Notes</label>
+                            <textarea id="fieldNotes" rows="4"
+                                placeholder="Found job on LinkedIn. Applied via career page. Recruiter called back. Technical round next..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Modal Actions -->
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary"
+                            onclick="closeModal('jobFormModal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Application</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Details View Modal -->
+    <div class="modal-overlay" id="jobDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="detailsModalTitle">Job Details</h3>
+                <button class="modal-close-btn" onclick="closeModal('jobDetailsModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="detailsModalBody">
+                <!-- Dynamically populated details content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('jobDetailsModal')">Close</button>
+                <button class="btn btn-primary" id="detailsModalEditBtn">Edit Application</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Duplicate Warning Confirmation Modal -->
+    <div class="modal-overlay" id="duplicateWarningModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Possible Duplicate Application</h3>
+                <button class="modal-close-btn" onclick="closeModal('duplicateWarningModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="duplicate-alert-box">
+                    <span style="font-size: 1.5rem;">⚠️</span>
+                    <div>
+                        <strong>Duplicate Record Warning:</strong>
+                        <p id="duplicateWarningText">You may have already added an application for this company and job
+                            title.</p>
+                    </div>
+                </div>
+                <p>Do you want to proceed and save this application anyway?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('duplicateWarningModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmDuplicateSubmission()">Save Duplicate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Provider & API Key Settings Modal -->
+    <div class="modal-overlay" id="aiSettingsModal">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="modal-header">
+                <h3 class="modal-title">⚙️ AI Auto-Fill Settings</h3>
+                <button class="modal-close-btn" onclick="closeModal('aiSettingsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1.25rem; line-height: 1.5;">
+                    Configure your Google Gemini or OpenAI API key for 100% precise Vision & Natural Language form
+                    auto-filling. If no key is configured, the app uses our client-side Smart Extractor out of the box!
+                </p>
+                <form id="aiSettingsForm" onsubmit="saveAiSettings(event)">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="aiProviderSelect">AI Provider</label>
+                        <select id="aiProviderSelect" onchange="toggleAiModelOptions()">
+                            <option value="gemini">Google Gemini API (Free Tier Available)</option>
+                            <option value="openai">OpenAI API (GPT-4o / GPT-4o-mini)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="aiModelSelect">Model Version</label>
+                        <select id="aiModelSelect">
+                            <option value="gemini-1.5-flash">Gemini 1.5 Flash (Fast & Free)</option>
+                            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="aiApiKeyInput">API Key</label>
+                        <div style="position: relative;">
+                            <input type="password" id="aiApiKeyInput" placeholder="AIzaSy... or sk-..."
+                                style="width: 100%; padding-right: 2.5rem;">
+                            <button type="button" onclick="togglePasswordMask('aiApiKeyInput')"
+                                style="position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b;">👁️</button>
+                        </div>
+                        <span style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Your API key is stored
+                            safely ONLY in your browser's local storage.</span>
+                    </div>
+
+                    <div class="modal-footer" style="padding-left: 0; padding-right: 0; padding-bottom: 0;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="clearAiSettings()">Clear
+                            Key</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Save AI Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="script.js?v=4.0"></script>
+</body>
+
+</html>
